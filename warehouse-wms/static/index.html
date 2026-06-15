@@ -1,0 +1,727 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Warehouse WMS</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.19.0/tabler-icons.min.css">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg:       #ffffff;
+    --bg2:      #f6f6f4;
+    --bg3:      #efefec;
+    --text:     #111110;
+    --text2:    #6b6b68;
+    --text3:    #a3a39e;
+    --border:   #e2e2de;
+    --border2:  #c8c8c3;
+    --green:    #1a7a4a;
+    --green-bg: #edf7f2;
+    --green-bd: #b6deca;
+    --red:      #c0392b;
+    --red-bg:   #fdf0ee;
+    --red-bd:   #f0b8b1;
+    --warn-bg:  #fff8ec;
+    --warn-bd:  #f5d78a;
+    --warn:     #8a6100;
+    --blue:     #1a5fa8;
+    --radius:   8px;
+    --radius-lg:12px;
+    --mono:     'Courier New', Courier, monospace;
+  }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    background: var(--bg2);
+    color: var(--text);
+    min-height: 100vh;
+    font-size: 14px;
+    line-height: 1.5;
+  }
+
+  /* ── Layout */
+  .app { max-width: 900px; margin: 0 auto; padding: 1.25rem 1rem; }
+
+  /* ── Header */
+  .header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 1.25rem; }
+  .header-title { display: flex; align-items: center; gap: 10px; font-size: 17px; font-weight: 600; }
+  .header-badge { font-size: 11px; font-family: var(--mono); color: var(--text3); background: var(--bg3); padding: 3px 8px; border-radius: 20px; border: 1px solid var(--border); }
+
+  /* ── Tabs */
+  .tabs { display: flex; gap: 0; border-bottom: 1px solid var(--border); margin-bottom: 1.25rem; overflow-x: auto; }
+  .tab { padding: 9px 16px; font-size: 13px; font-weight: 500; color: var(--text2); background: none; border: none; border-bottom: 2px solid transparent; cursor: pointer; white-space: nowrap; transition: color .15s; }
+  .tab:hover { color: var(--text); }
+  .tab.active { color: var(--text); border-bottom-color: var(--text); }
+
+  /* ── Cards */
+  .card { background: var(--bg); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 1.25rem; }
+  .stat-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; margin-bottom: 1.5rem; }
+  .stat-card { background: var(--bg); border: 1px solid var(--border); border-radius: var(--radius); padding: 1rem; }
+  .stat-label { font-size: 11px; color: var(--text2); text-transform: uppercase; letter-spacing: .05em; margin-bottom: 5px; display: flex; align-items: center; gap: 5px; }
+  .stat-value { font-size: 24px; font-weight: 600; }
+
+  /* ── Form elements */
+  label { display: block; font-size: 11px; font-weight: 600; color: var(--text2); text-transform: uppercase; letter-spacing: .05em; margin-bottom: 5px; }
+  input, select {
+    width: 100%; padding: 9px 11px; font-size: 14px;
+    border: 1px solid var(--border2); border-radius: var(--radius);
+    background: var(--bg); color: var(--text); outline: none;
+    transition: border-color .15s, box-shadow .15s;
+    font-family: inherit;
+  }
+  input:focus, select:focus { border-color: var(--blue); box-shadow: 0 0 0 3px rgba(26,95,168,.1); }
+  input.mono { font-family: var(--mono); font-size: 15px; letter-spacing: .04em; }
+  input.mono:focus { border-color: #1a7fe8; box-shadow: 0 0 0 3px rgba(26,127,232,.12); }
+  input[type="number"] { text-align: center; font-size: 18px; font-weight: 600; }
+  .field { margin-bottom: .875rem; }
+  .field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: .875rem; }
+
+  /* ── Buttons */
+  button { font-family: inherit; cursor: pointer; border-radius: var(--radius); transition: all .12s; }
+  .btn { padding: 9px 16px; font-size: 13px; font-weight: 500; background: var(--bg); border: 1px solid var(--border2); color: var(--text); }
+  .btn:hover { background: var(--bg2); }
+  .btn:active { transform: scale(.98); }
+  .btn-green { background: var(--green-bg); border-color: var(--green-bd); color: var(--green); }
+  .btn-green:hover { background: #d6f0e3; }
+  .btn-red { background: var(--red-bg); border-color: var(--red-bd); color: var(--red); }
+  .btn-red:hover { background: #f8dbd8; }
+  .btn-full { width: 100%; padding: 11px; font-size: 14px; }
+  .btn-icon { padding: 5px 9px; font-size: 13px; }
+
+  /* ── Table */
+  .table-wrap { border: 1px solid var(--border); border-radius: var(--radius-lg); overflow: hidden; }
+  .table-scroll { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  thead tr { background: var(--bg2); }
+  th { padding: 9px 14px; text-align: left; font-size: 11px; font-weight: 600; color: var(--text2); text-transform: uppercase; letter-spacing: .05em; border-bottom: 1px solid var(--border); white-space: nowrap; }
+  td { padding: 11px 14px; border-bottom: 1px solid var(--border); }
+  tbody tr:last-child td { border-bottom: none; }
+  tbody tr:hover { background: var(--bg2); }
+
+  /* ── Badges & pills */
+  .badge { display: inline-block; font-size: 11px; padding: 2px 7px; border-radius: 20px; font-weight: 500; }
+  .badge-bin { background: var(--bg3); border: 1px solid var(--border); color: var(--text2); font-family: var(--mono); }
+  .badge-new { background: var(--warn-bg); border: 1px solid var(--warn-bd); color: var(--warn); }
+
+  /* ── Icon circle */
+  .icon-circle { width: 32px; height: 32px; border-radius: 50%; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+  .ic-green { background: var(--green-bg); color: var(--green); }
+  .ic-red   { background: var(--red-bg);   color: var(--red); }
+
+  /* ── Section heading */
+  .section-heading { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; color: var(--text2); margin-bottom: 8px; }
+
+  /* ── Activity rows */
+  .activity-list { border: 1px solid var(--border); border-radius: var(--radius-lg); overflow: hidden; }
+  .activity-row { display: flex; align-items: center; justify-content: space-between; padding: 10px 14px; border-bottom: 1px solid var(--border); background: var(--bg); }
+  .activity-row:last-child { border-bottom: none; }
+  .activity-left { display: flex; align-items: center; gap: 10px; }
+  .activity-barcode { font-family: var(--mono); font-size: 13px; font-weight: 500; letter-spacing: .03em; }
+  .activity-meta { font-size: 11px; color: var(--text2); margin-top: 1px; }
+  .qty-in  { font-size: 14px; font-weight: 600; color: var(--green); }
+  .qty-out { font-size: 14px; font-weight: 600; color: var(--red); }
+  .qty-change { font-size: 11px; color: var(--text3); }
+
+  /* ── Inbound / Outbound scan card */
+  .op-header { display: flex; align-items: center; gap: 10px; margin-bottom: 1.25rem; }
+  .op-icon { width: 40px; height: 40px; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 20px; }
+  .op-icon.green { background: var(--green-bg); color: var(--green); }
+  .op-icon.red   { background: var(--red-bg);   color: var(--red); }
+  .op-title { font-size: 15px; font-weight: 600; }
+  .op-sub   { font-size: 12px; color: var(--text2); }
+
+  /* ── Product preview box */
+  .product-box { background: var(--bg2); border: 1px solid var(--border); border-radius: var(--radius); padding: 12px 14px; margin-bottom: 1rem; display: flex; justify-content: space-between; align-items: center; }
+  .product-box-label { font-size: 10px; text-transform: uppercase; letter-spacing: .05em; color: var(--text2); margin-bottom: 3px; }
+  .product-box-value { font-family: var(--mono); font-size: 15px; font-weight: 600; letter-spacing: .04em; }
+
+  /* ── Filter pills */
+  .filter-row { display: flex; gap: 6px; margin-bottom: 1rem; }
+  .filter-btn { padding: 5px 14px; font-size: 12px; font-weight: 500; background: none; border: 1px solid var(--border); color: var(--text2); }
+  .filter-btn.active { background: var(--bg3); border-color: var(--border2); color: var(--text); }
+
+  /* ── Search bar */
+  .search-row { display: flex; gap: 8px; align-items: center; margin-bottom: 1rem; }
+  .search-wrap { flex: 1; position: relative; }
+  .search-wrap i { position: absolute; left: 10px; top: 50%; transform: translateY(-50%); font-size: 15px; color: var(--text3); pointer-events: none; }
+  .search-wrap input { padding-left: 32px; }
+
+  /* ── Empty state */
+  .empty { text-align: center; padding: 2.5rem; color: var(--text3); font-size: 13px; }
+
+  /* ── Count label */
+  .count-label { font-size: 12px; color: var(--text3); margin-top: 7px; }
+
+  /* ── Modal */
+  .modal-bg { display: none; position: fixed; inset: 0; background: rgba(0,0,0,.4); z-index: 100; align-items: center; justify-content: center; }
+  .modal-bg.open { display: flex; }
+  .modal { background: var(--bg); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 1.5rem; width: min(400px, 92vw); }
+  .modal-title { font-size: 15px; font-weight: 600; margin-bottom: 8px; }
+  .modal-sub { font-size: 13px; color: var(--text2); margin-bottom: 1.25rem; }
+  .modal-actions { display: flex; gap: 8px; }
+
+  /* ── Toast */
+  .toast { position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%); padding: 10px 20px; border-radius: var(--radius); font-size: 13px; font-weight: 500; z-index: 200; pointer-events: none; white-space: nowrap; opacity: 0; transition: opacity .2s; }
+  .toast.show { opacity: 1; }
+  .toast.ok  { background: var(--green-bg); border: 1px solid var(--green-bd); color: var(--green); }
+  .toast.err { background: var(--red-bg);   border: 1px solid var(--red-bd);   color: var(--red); }
+
+  /* ── Mono barcode text */
+  .mono-text { font-family: var(--mono); letter-spacing: .03em; }
+
+  /* ── Responsive */
+  @media (max-width: 500px) {
+    .field-row { grid-template-columns: 1fr; }
+    .stat-grid { grid-template-columns: 1fr 1fr; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- Header -->
+  <div class="header">
+    <div class="header-title">
+      <i class="ti ti-barcode" aria-hidden="true"></i>
+      Warehouse WMS
+    </div>
+    <span class="header-badge">v2.0</span>
+  </div>
+
+  <!-- Tabs -->
+  <div class="tabs" role="tablist">
+    <button class="tab active" onclick="switchTab(0)" id="tab-0">Dashboard</button>
+    <button class="tab" onclick="switchTab(1)" id="tab-1">Inventory</button>
+    <button class="tab" onclick="switchTab(2)" id="tab-2">Inbound</button>
+    <button class="tab" onclick="switchTab(3)" id="tab-3">Outbound</button>
+    <button class="tab" onclick="switchTab(4)" id="tab-4">History</button>
+  </div>
+
+  <!-- ═══════ DASHBOARD ═══════ -->
+  <div id="view-0">
+    <div class="stat-grid" id="stat-grid"></div>
+    <div class="section-heading">Recent Activity</div>
+    <div class="activity-list" id="recent-list"></div>
+  </div>
+
+  <!-- ═══════ INVENTORY ═══════ -->
+  <div id="view-1" style="display:none">
+    <div class="search-row">
+      <div class="search-wrap">
+        <i class="ti ti-search" aria-hidden="true"></i>
+        <input type="text" id="inv-search" placeholder="Search barcode or bin location…" oninput="renderInventory()">
+      </div>
+      <span class="count-label" id="inv-count"></span>
+    </div>
+    <div class="table-wrap">
+      <div class="table-scroll">
+        <table>
+          <thead>
+            <tr>
+              <th>Barcode</th>
+              <th>Bin Location</th>
+              <th style="text-align:center">Qty</th>
+              <th>Last Updated</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody id="inv-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════ INBOUND ═══════ -->
+  <div id="view-2" style="display:none; max-width:460px">
+    <div class="card" id="in-card">
+      <div class="op-header">
+        <div class="op-icon green"><i class="ti ti-arrow-bar-to-down" aria-hidden="true"></i></div>
+        <div>
+          <div class="op-title">Inbound</div>
+          <div class="op-sub">Scan barcode to receive stock</div>
+        </div>
+      </div>
+      <!-- Step 1: scan -->
+      <div id="in-step-scan">
+        <div class="field">
+          <label>Barcode</label>
+          <input id="in-barcode" class="mono" type="text" placeholder="Scan or type barcode → press Enter"
+                 autocomplete="off" spellcheck="false" onkeydown="handleInScan(event)">
+        </div>
+      </div>
+      <!-- Step 2: confirm -->
+      <div id="in-step-confirm" style="display:none">
+        <div class="product-box">
+          <div>
+            <div class="product-box-label">Barcode</div>
+            <div class="product-box-value" id="in-display-barcode"></div>
+          </div>
+          <div id="in-display-badge"></div>
+        </div>
+        <div class="field-row">
+          <div>
+            <label>Quantity</label>
+            <input id="in-qty" type="number" min="1" placeholder="0" onkeydown="if(event.key==='Enter')confirmInbound()">
+          </div>
+          <div>
+            <label>Bin Location</label>
+            <input id="in-loc" class="mono" type="text" placeholder="e.g. A-01-01"
+                   style="text-transform:uppercase;letter-spacing:.04em"
+                   oninput="this.value=this.value.toUpperCase()"
+                   onkeydown="if(event.key==='Enter')confirmInbound()">
+          </div>
+        </div>
+        <div id="in-preview" style="display:none; font-size:13px; color:var(--text2); background:var(--bg2); border-radius:var(--radius); padding:9px 12px; margin-bottom:1rem;"></div>
+        <div style="display:flex; gap:8px">
+          <button class="btn btn-full" style="flex:1" onclick="resetInbound()">← Back</button>
+          <button class="btn btn-green btn-full" style="flex:2" onclick="confirmInbound()">Confirm Inbound</button>
+        </div>
+      </div>
+    </div>
+
+    <div style="margin-top:1rem" id="in-recent-wrap">
+      <div class="section-heading">Recent Inbound</div>
+      <div class="activity-list" id="in-recent-list"></div>
+    </div>
+  </div>
+
+  <!-- ═══════ OUTBOUND ═══════ -->
+  <div id="view-3" style="display:none; max-width:460px">
+    <div class="card" id="out-card">
+      <div class="op-header">
+        <div class="op-icon red"><i class="ti ti-arrow-bar-up" aria-hidden="true"></i></div>
+        <div>
+          <div class="op-title">Outbound</div>
+          <div class="op-sub">Scan barcode to dispatch stock</div>
+        </div>
+      </div>
+      <!-- Step 1 -->
+      <div id="out-step-scan">
+        <div class="field">
+          <label>Barcode</label>
+          <input id="out-barcode" class="mono" type="text" placeholder="Scan or type barcode → press Enter"
+                 autocomplete="off" spellcheck="false" onkeydown="handleOutScan(event)">
+        </div>
+      </div>
+      <!-- Step 2 -->
+      <div id="out-step-confirm" style="display:none">
+        <div class="product-box">
+          <div>
+            <div class="product-box-label">Barcode</div>
+            <div class="product-box-value" id="out-display-barcode"></div>
+          </div>
+          <div style="text-align:right">
+            <div style="font-size:12px;color:var(--text2)" id="out-display-bin"></div>
+            <div style="font-size:13px;font-weight:600" id="out-display-stock"></div>
+          </div>
+        </div>
+        <div class="field">
+          <label>Quantity</label>
+          <input id="out-qty" type="number" min="1" placeholder="0" onkeydown="if(event.key==='Enter')confirmOutbound()">
+        </div>
+        <div style="display:flex; gap:8px">
+          <button class="btn btn-full" style="flex:1" onclick="resetOutbound()">← Back</button>
+          <button class="btn btn-red btn-full" style="flex:2" onclick="confirmOutbound()">Confirm Outbound</button>
+        </div>
+      </div>
+    </div>
+
+    <div style="margin-top:1rem" id="out-recent-wrap">
+      <div class="section-heading">Recent Outbound</div>
+      <div class="activity-list" id="out-recent-list"></div>
+    </div>
+  </div>
+
+  <!-- ═══════ HISTORY ═══════ -->
+  <div id="view-4" style="display:none">
+    <div class="filter-row">
+      <button class="filter-btn active" onclick="setHistFilter('All',this)">All</button>
+      <button class="filter-btn" onclick="setHistFilter('in',this)">Inbound</button>
+      <button class="filter-btn" onclick="setHistFilter('out',this)">Outbound</button>
+    </div>
+    <div class="table-wrap">
+      <div class="table-scroll">
+        <table>
+          <thead>
+            <tr>
+              <th></th>
+              <th>Barcode</th>
+              <th>Bin</th>
+              <th>Qty</th>
+              <th>Before → After</th>
+              <th>Date</th>
+            </tr>
+          </thead>
+          <tbody id="hist-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+    <div class="count-label" id="hist-count"></div>
+  </div>
+
+</div><!-- .app -->
+
+<!-- Delete Modal -->
+<div class="modal-bg" id="delete-modal">
+  <div class="modal">
+    <div class="modal-title">Remove item</div>
+    <div class="modal-sub mono-text" id="delete-modal-barcode"></div>
+    <div class="modal-sub">This removes the item from inventory. Transaction history is preserved.</div>
+    <div class="modal-actions">
+      <button class="btn btn-full" style="flex:1" onclick="closeDeleteModal()">Cancel</button>
+      <button class="btn btn-red btn-full" style="flex:1" id="delete-confirm-btn">Remove</button>
+    </div>
+  </div>
+</div>
+
+<!-- Toast -->
+<div class="toast" id="toast"></div>
+
+<script>
+// ══════════════════════════════════════════
+//  STATE
+// ══════════════════════════════════════════
+let products     = [];
+let transactions = [];
+let currentTab   = 0;
+let histFilter   = 'All';
+let inCurrentProduct = null;  // product found after barcode scan
+let outCurrentProduct = null;
+
+// ══════════════════════════════════════════
+//  API CALLS
+// ══════════════════════════════════════════
+async function apiFetch(url, options = {}) {
+  const res = await fetch(url, {
+    headers: { 'Content-Type': 'application/json' },
+    ...options
+  });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    throw new Error(err.detail || 'Server error');
+  }
+  return res.json();
+}
+
+async function loadData() {
+  try {
+    [products, transactions] = await Promise.all([
+      apiFetch('/api/products'),
+      apiFetch('/api/transactions')
+    ]);
+    renderCurrentTab();
+  } catch (err) {
+    showToast('Failed to load data: ' + err.message, 'err');
+  }
+}
+
+// ══════════════════════════════════════════
+//  TABS
+// ══════════════════════════════════════════
+function switchTab(n) {
+  document.querySelectorAll('.tab').forEach((t, i) => t.classList.toggle('active', i === n));
+  for (let i = 0; i <= 4; i++) document.getElementById('view-' + i).style.display = i === n ? '' : 'none';
+  currentTab = n;
+  renderCurrentTab();
+  // Auto-focus scan inputs
+  if (n === 2) setTimeout(() => { document.getElementById('in-barcode').focus(); }, 80);
+  if (n === 3) setTimeout(() => { document.getElementById('out-barcode').focus(); }, 80);
+}
+
+function renderCurrentTab() {
+  if (currentTab === 0) renderDashboard();
+  if (currentTab === 1) renderInventory();
+  if (currentTab === 2) renderInRecent();
+  if (currentTab === 3) renderOutRecent();
+  if (currentTab === 4) renderHistory();
+}
+
+// ══════════════════════════════════════════
+//  HELPERS
+// ══════════════════════════════════════════
+function fmtDate(ts) {
+  return new Date(ts).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+}
+
+function showToast(msg, type = 'ok') {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = `toast ${type} show`;
+  clearTimeout(t._timer);
+  t._timer = setTimeout(() => t.classList.remove('show'), 2800);
+}
+
+function activityRow(tx) {
+  const isIn = tx.type === 'in';
+  return `
+    <div class="activity-row">
+      <div class="activity-left">
+        <div class="icon-circle ${isIn ? 'ic-green' : 'ic-red'}">
+          <i class="ti ${isIn ? 'ti-arrow-down' : 'ti-arrow-up'}" aria-hidden="true" style="font-size:14px"></i>
+        </div>
+        <div>
+          <div class="activity-barcode">${tx.barcode}</div>
+          <div class="activity-meta">${tx.location} · ${fmtDate(tx.date)}</div>
+        </div>
+      </div>
+      <div style="text-align:right">
+        <div class="${isIn ? 'qty-in' : 'qty-out'}">${isIn ? '+' : '-'}${tx.quantity}</div>
+        <div class="qty-change">${tx.before_qty} → ${tx.after_qty}</div>
+      </div>
+    </div>`;
+}
+
+// ══════════════════════════════════════════
+//  DASHBOARD
+// ══════════════════════════════════════════
+function renderDashboard() {
+  const today = new Date().toDateString();
+  const todayTx = transactions.filter(t => new Date(t.date).toDateString() === today);
+  const totalUnits = products.reduce((s, p) => s + p.quantity, 0);
+
+  document.getElementById('stat-grid').innerHTML = [
+    { icon: 'ti-packages', label: 'Total SKUs', val: products.length },
+    { icon: 'ti-stack-2',  label: 'Total Units', val: totalUnits.toLocaleString() },
+    { icon: 'ti-arrow-bar-to-down', label: "Today In",  val: todayTx.filter(t => t.type === 'in').reduce((s,t) => s + t.quantity, 0) },
+    { icon: 'ti-arrow-bar-up',      label: "Today Out", val: todayTx.filter(t => t.type === 'out').reduce((s,t) => s + t.quantity, 0) },
+  ].map(c => `
+    <div class="stat-card">
+      <div class="stat-label"><i class="ti ${c.icon}" aria-hidden="true"></i>${c.label}</div>
+      <div class="stat-value">${c.val}</div>
+    </div>`).join('');
+
+  const recent = [...transactions].sort((a, b) => b.date - a.date).slice(0, 7);
+  document.getElementById('recent-list').innerHTML =
+    recent.length ? recent.map(activityRow).join('') : '<div class="empty">No transactions yet</div>';
+}
+
+// ══════════════════════════════════════════
+//  INVENTORY
+// ══════════════════════════════════════════
+function renderInventory() {
+  const q = document.getElementById('inv-search').value.toLowerCase();
+  const filtered = products.filter(p =>
+    p.barcode.toLowerCase().includes(q) ||
+    p.location.toLowerCase().includes(q)
+  );
+
+  document.getElementById('inv-count').textContent = filtered.length + ' items';
+  document.getElementById('inv-tbody').innerHTML = filtered.length
+    ? filtered.map(p => `
+      <tr>
+        <td class="mono-text">${p.barcode}</td>
+        <td><span class="badge badge-bin">${p.location || '—'}</span></td>
+        <td style="text-align:center; font-weight:600; font-size:15px">${p.quantity}</td>
+        <td style="color:var(--text2); font-size:12px">${fmtDate(p.last_updated)}</td>
+        <td><button class="btn btn-icon btn-red" onclick="openDeleteModal('${p.barcode}')">
+          <i class="ti ti-trash" aria-hidden="true"></i></button></td>
+      </tr>`).join('')
+    : '<tr><td colspan="5" class="empty">No items found</td></tr>';
+}
+
+// ══════════════════════════════════════════
+//  INBOUND
+// ══════════════════════════════════════════
+function handleInScan(e) {
+  if (e.key !== 'Enter') return;
+  const bc = document.getElementById('in-barcode').value.trim();
+  if (!bc) return;
+
+  const existing = products.find(p => p.barcode === bc);
+  inCurrentProduct = existing || { barcode: bc, quantity: 0, location: '', _new: true };
+
+  document.getElementById('in-step-scan').style.display = 'none';
+  document.getElementById('in-step-confirm').style.display = '';
+  document.getElementById('in-display-barcode').textContent = bc;
+  document.getElementById('in-display-badge').innerHTML = inCurrentProduct._new
+    ? '<span class="badge badge-new">New item</span>'
+    : `<span style="font-size:13px;color:var(--text2)">In stock: <b>${inCurrentProduct.quantity}</b></span>`;
+  document.getElementById('in-loc').value = inCurrentProduct.location || '';
+
+  setTimeout(() => { document.getElementById('in-qty').focus(); }, 60);
+}
+
+document.getElementById('in-qty').addEventListener('input', updateInPreview);
+document.getElementById('in-loc').addEventListener('input', updateInPreview);
+
+function updateInPreview() {
+  if (!inCurrentProduct) return;
+  const qty = parseInt(document.getElementById('in-qty').value) || 0;
+  const preview = document.getElementById('in-preview');
+  if (qty > 0) {
+    const after = inCurrentProduct.quantity + qty;
+    preview.style.display = '';
+    preview.innerHTML = `After operation: <b>${after}</b> unit${after !== 1 ? 's' : ''}`;
+  } else {
+    preview.style.display = 'none';
+  }
+}
+
+async function confirmInbound() {
+  const qty = parseInt(document.getElementById('in-qty').value);
+  const loc = document.getElementById('in-loc').value.trim().toUpperCase();
+  if (!qty || qty <= 0) return showToast('Enter a valid quantity', 'err');
+  if (!loc) return showToast('Enter a bin location', 'err');
+
+  try {
+    await apiFetch('/api/inbound', {
+      method: 'POST',
+      body: JSON.stringify({ barcode: inCurrentProduct.barcode, quantity: qty, location: loc })
+    });
+    await loadData();
+    showToast(`Inbound OK — ${qty} unit${qty > 1 ? 's' : ''} at ${loc}`);
+    resetInbound();
+  } catch (err) {
+    showToast(err.message, 'err');
+  }
+}
+
+function resetInbound() {
+  inCurrentProduct = null;
+  document.getElementById('in-barcode').value = '';
+  document.getElementById('in-qty').value = '';
+  document.getElementById('in-loc').value = '';
+  document.getElementById('in-preview').style.display = 'none';
+  document.getElementById('in-step-scan').style.display = '';
+  document.getElementById('in-step-confirm').style.display = 'none';
+  setTimeout(() => { document.getElementById('in-barcode').focus(); }, 60);
+}
+
+function renderInRecent() {
+  const recent = transactions.filter(t => t.type === 'in').sort((a, b) => b.date - a.date).slice(0, 4);
+  const wrap = document.getElementById('in-recent-wrap');
+  if (!recent.length) { wrap.style.display = 'none'; return; }
+  wrap.style.display = '';
+  document.getElementById('in-recent-list').innerHTML = recent.map(activityRow).join('');
+}
+
+// ══════════════════════════════════════════
+//  OUTBOUND
+// ══════════════════════════════════════════
+function handleOutScan(e) {
+  if (e.key !== 'Enter') return;
+  const bc = document.getElementById('out-barcode').value.trim();
+  if (!bc) return;
+
+  const existing = products.find(p => p.barcode === bc);
+  if (!existing || existing.quantity === 0) {
+    showToast('Barcode not found or out of stock', 'err');
+    return;
+  }
+  outCurrentProduct = existing;
+
+  document.getElementById('out-step-scan').style.display = 'none';
+  document.getElementById('out-step-confirm').style.display = '';
+  document.getElementById('out-display-barcode').textContent = bc;
+  document.getElementById('out-display-bin').textContent = 'Bin: ' + existing.location;
+  document.getElementById('out-display-stock').textContent = 'In stock: ' + existing.quantity;
+
+  setTimeout(() => { document.getElementById('out-qty').focus(); }, 60);
+}
+
+async function confirmOutbound() {
+  const qty = parseInt(document.getElementById('out-qty').value);
+  if (!qty || qty <= 0) return showToast('Enter a valid quantity', 'err');
+
+  try {
+    await apiFetch('/api/outbound', {
+      method: 'POST',
+      body: JSON.stringify({ barcode: outCurrentProduct.barcode, quantity: qty })
+    });
+    await loadData();
+    showToast(`Outbound OK — ${qty} unit${qty > 1 ? 's' : ''} from ${outCurrentProduct.location}`);
+    resetOutbound();
+  } catch (err) {
+    showToast(err.message, 'err');
+  }
+}
+
+function resetOutbound() {
+  outCurrentProduct = null;
+  document.getElementById('out-barcode').value = '';
+  document.getElementById('out-qty').value = '';
+  document.getElementById('out-step-scan').style.display = '';
+  document.getElementById('out-step-confirm').style.display = 'none';
+  setTimeout(() => { document.getElementById('out-barcode').focus(); }, 60);
+}
+
+function renderOutRecent() {
+  const recent = transactions.filter(t => t.type === 'out').sort((a, b) => b.date - a.date).slice(0, 4);
+  const wrap = document.getElementById('out-recent-wrap');
+  if (!recent.length) { wrap.style.display = 'none'; return; }
+  wrap.style.display = '';
+  document.getElementById('out-recent-list').innerHTML = recent.map(activityRow).join('');
+}
+
+// ══════════════════════════════════════════
+//  HISTORY
+// ══════════════════════════════════════════
+function setHistFilter(f, btn) {
+  histFilter = f;
+  document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  renderHistory();
+}
+
+function renderHistory() {
+  const filtered = [...transactions]
+    .filter(t => histFilter === 'All' || t.type === histFilter)
+    .sort((a, b) => b.date - a.date);
+
+  document.getElementById('hist-count').textContent = filtered.length + ' records';
+  document.getElementById('hist-tbody').innerHTML = filtered.length
+    ? filtered.map(t => {
+        const isIn = t.type === 'in';
+        return `
+          <tr>
+            <td>
+              <div class="icon-circle ${isIn ? 'ic-green' : 'ic-red'}" style="width:26px;height:26px">
+                <i class="ti ${isIn ? 'ti-arrow-down' : 'ti-arrow-up'}" aria-hidden="true" style="font-size:13px"></i>
+              </div>
+            </td>
+            <td class="mono-text">${t.barcode}</td>
+            <td><span class="badge badge-bin">${t.location}</span></td>
+            <td class="${isIn ? 'qty-in' : 'qty-out'}" style="font-weight:600">${isIn ? '+' : '-'}${t.quantity}</td>
+            <td style="color:var(--text2); font-size:12px">${t.before_qty} → ${t.after_qty}</td>
+            <td style="color:var(--text2); font-size:12px; white-space:nowrap">${fmtDate(t.date)}</td>
+          </tr>`;
+      }).join('')
+    : '<tr><td colspan="6" class="empty">No records</td></tr>';
+}
+
+// ══════════════════════════════════════════
+//  DELETE MODAL
+// ══════════════════════════════════════════
+function openDeleteModal(barcode) {
+  document.getElementById('delete-modal-barcode').textContent = barcode;
+  document.getElementById('delete-confirm-btn').onclick = () => deleteProduct(barcode);
+  document.getElementById('delete-modal').classList.add('open');
+}
+function closeDeleteModal() {
+  document.getElementById('delete-modal').classList.remove('open');
+}
+async function deleteProduct(barcode) {
+  try {
+    await apiFetch('/api/products/' + encodeURIComponent(barcode), { method: 'DELETE' });
+    await loadData();
+    closeDeleteModal();
+    showToast('Item removed');
+  } catch (err) {
+    showToast(err.message, 'err');
+  }
+}
+
+// Close modal on background click
+document.getElementById('delete-modal').addEventListener('click', function(e) {
+  if (e.target === this) closeDeleteModal();
+});
+
+// ══════════════════════════════════════════
+//  INIT
+// ══════════════════════════════════════════
+loadData();
+</script>
+</body>
+</html>
